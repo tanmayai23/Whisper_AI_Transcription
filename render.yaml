@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: whisper-transcribe
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python run_local.py
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: WHISPER_MODEL_SIZE
+        value: small
+      - key: WHISPER_DEVICE
+        value: cpu
+      - key: OUTPUT_TTL_HOURS
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "200"
+      - key: WHISPER_DOWNLOAD_ROOT
+        value: ./whisper_models

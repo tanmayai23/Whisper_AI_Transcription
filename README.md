@@ -144,10 +144,48 @@ you can open in your browser.
   `send_from_directory` (safe-join) on downloads, `MAX_CONTENT_LENGTH` enforced,
   CPU-safe compute type, no secrets in source.
 
-## Going further (not implemented here)
+---
 
-- FastAPI + a real job queue (Celery/Redis or RQ) for true concurrency
-- A `Dockerfile` / `docker-compose.yml` so it isn't Colab-bound
+## Deploy to the cloud
+
+### Render *(recommended — free tier, full transcription)*
+
+1. Fork / push this repo to GitHub.
+2. Create a new **Web Service** on [Render](https://render.com) and connect the repo.
+3. Render auto-detects `render.yaml` — click **Deploy**.
+
+The `render.yaml` in this repo sets `HOST=0.0.0.0`, `WHISPER_MODEL_SIZE=small`, and lets Render inject the correct `PORT`. The `small` model downloads on first transcription (~250 MB, one-time).
+
+### Docker *(self-host anywhere)*
+
+```bash
+docker build -t whisper-transcribe .
+docker run -p 7860:7860 -v whisper_models:/app/whisper_models whisper-transcribe
+```
+
+Open <http://localhost:7860>. The model cache is persisted in the `whisper_models` volume so it survives container restarts.
+
+Override the model:
+
+```bash
+docker run -p 7860:7860 -e WHISPER_MODEL_SIZE=large-v3 \
+  -v whisper_models:/app/whisper_models whisper-transcribe
+```
+
+### Vercel *(UI only — transcription not supported)*
+
+The `vercel.json` in this repo fixes Vercel's 404 and makes the web UI load correctly. However, **transcription cannot work on Vercel** for two reasons:
+
+1. `faster-whisper` + its C++ dependencies (~300 MB) exceed Vercel's 250 MB serverless bundle limit — so the model is excluded from the Vercel build.
+2. Vercel serverless functions are stateless: the background worker thread is killed the moment the HTTP response is sent, and the in-memory job registry resets on every invocation.
+
+The UI, `/health`, and `/api/config` all work on Vercel. The transcription upload will return an error after submission. Use **Render** or **Docker** for the full experience.
+
+---
+
+## Going further
+
+- FastAPI + a real job queue (Celery/Redis or RQ) for true multi-user concurrency
 - Speaker diarization (`pyannote.audio`) and an in-browser subtitle editor
 - API-key auth + rate limiting before exposing it publicly
 - A `pytest` suite + CI
@@ -156,4 +194,3 @@ you can open in your browser.
 
 Provided as-is for personal and educational use. Whisper models © OpenAI; review
 their licenses and `faster-whisper`'s before commercial use.
-# Whisper_AI_Transcription

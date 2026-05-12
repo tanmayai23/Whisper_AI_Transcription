@@ -1,0 +1,7 @@
+# Lightweight requirements for the Vercel serverless function.
+# faster-whisper is intentionally excluded — it pulls ctranslate2 + onnxruntime
+# which together exceed Vercel's 250 MB bundle limit.
+# For full transcription use the Docker or Render deployment (see README).
+Flask>=3.0
+flask-cors>=4.0
+python-dotenv>=1.0

@@ -1,0 +1,9 @@
+whisper_models/
+outputs/
+video 1/
+__pycache__/
+*.pyc
+*.pyo
+*.ipynb
+.env
+samples/

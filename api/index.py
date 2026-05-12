@@ -1,12 +1,11 @@
 """Vercel entry point — exposes the Flask WSGI app.
 
-NOTE: transcription is disabled on Vercel (see README § Deploy).
-The UI and all meta endpoints (/health, /api/config) work normally.
+Transcription backend: OpenAI Whisper API (set OPENAI_API_KEY in Vercel settings).
+Local faster-whisper models cannot be used on Vercel — see README § Deploy.
 """
 import sys
 import os
 
-# Resolve project root (this file lives in <root>/api/index.py)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 

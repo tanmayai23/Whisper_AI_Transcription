@@ -172,14 +172,26 @@ docker run -p 7860:7860 -e WHISPER_MODEL_SIZE=large-v3 \
   -v whisper_models:/app/whisper_models whisper-transcribe
 ```
 
-### Vercel *(UI only — transcription not supported)*
+### Vercel *(full transcription via OpenAI Whisper API)*
 
-The `vercel.json` in this repo fixes Vercel's 404 and makes the web UI load correctly. However, **transcription cannot work on Vercel** for two reasons:
+The `vercel.json` in this repo deploys the full app to Vercel. Because `faster-whisper`
+(~300 MB of C++ libraries) exceeds Vercel's 250 MB bundle limit, the Vercel build uses
+the **OpenAI Whisper API** instead of a local model — the package size drops to ~5 MB.
 
-1. `faster-whisper` + its C++ dependencies (~300 MB) exceed Vercel's 250 MB serverless bundle limit — so the model is excluded from the Vercel build.
-2. Vercel serverless functions are stateless: the background worker thread is killed the moment the HTTP response is sent, and the in-memory job registry resets on every invocation.
+**One-time setup:**
 
-The UI, `/health`, and `/api/config` all work on Vercel. The transcription upload will return an error after submission. Use **Render** or **Docker** for the full experience.
+1. Get a free API key at <https://platform.openai.com/api-keys>.
+2. In your Vercel project → **Settings → Environment Variables**, add:
+   ```
+   OPENAI_API_KEY = sk-...your key...
+   ```
+3. Redeploy (or it applies automatically on next push).
+
+Cost: ~$0.006 per minute of audio (OpenAI `whisper-1` model). A 2-minute file costs
+less than $0.02. New OpenAI accounts get $5 of free credit.
+
+**Without `OPENAI_API_KEY`:** the UI loads and the API config/health endpoints work,
+but transcription returns an error with instructions to set the key.
 
 ---
 

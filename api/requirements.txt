@@ -1,7 +1,8 @@
-# Lightweight requirements for the Vercel serverless function.
-# faster-whisper is intentionally excluded — it pulls ctranslate2 + onnxruntime
-# which together exceed Vercel's 250 MB bundle limit.
-# For full transcription use the Docker or Render deployment (see README).
+# Vercel deployment requirements.
+# faster-whisper + ctranslate2 + onnxruntime exceed Vercel's 250 MB bundle limit,
+# so transcription is handled by the OpenAI Whisper API instead.
+# Set OPENAI_API_KEY in the Vercel project settings to enable transcription.
 Flask>=3.0
 flask-cors>=4.0
 python-dotenv>=1.0
+openai>=1.0.0

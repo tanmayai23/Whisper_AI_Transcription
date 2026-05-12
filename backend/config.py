@@ -58,6 +58,11 @@ OUTPUT_TTL_HOURS = _float(os.environ.get("OUTPUT_TTL_HOURS"), 6.0)
 # ── ngrok (used only by the Colab notebook, never hard-coded) ────────────────
 NGROK_AUTHTOKEN = os.environ.get("NGROK_AUTHTOKEN", "").strip()
 
+# ── OpenAI Whisper API (alternative backend for Vercel / API-only deployments) ─
+# When set, the app routes all transcription through the OpenAI API instead of
+# loading a local faster-whisper model. Obtain a key at platform.openai.com.
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "").strip()
+
 # ── Allowed uploads ──────────────────────────────────────────────────────────
 ALLOWED_EXTENSIONS = {
     # audio

@@ -1,4 +1,9 @@
-"""Whisper model management, transcription, output rendering, and result cache."""
+"""Whisper model management, transcription, output rendering, and result cache.
+
+Two transcription backends are supported:
+  - faster-whisper  (default) — local CTranslate2 model, used for local/Docker/Render
+  - OpenAI Whisper API        — cloud, used on Vercel; set OPENAI_API_KEY to enable
+"""
 from __future__ import annotations
 
 import hashlib
@@ -191,7 +196,56 @@ def cleanup_outputs() -> int:
     return removed
 
 
-# ── transcription ────────────────────────────────────────────────────────────
+# ── OpenAI API backend (used on Vercel where local models can't be installed) ──
+def _run_transcription_openai(
+    audio_path: str,
+    *,
+    task: str = "transcribe",
+    language: str | None = "auto",
+    progress_cb: Callable[[float, float | None], None] | None = None,
+) -> tuple[list[dict], dict]:
+    """Transcribe via the OpenAI Whisper API (requires OPENAI_API_KEY)."""
+    from openai import OpenAI  # noqa: PLC0415
+    client = OpenAI(api_key=config.OPENAI_API_KEY)
+    lang = None if (not language or language == "auto") else language
+
+    if progress_cb:
+        progress_cb(5.0, None)
+
+    logger.info("Calling OpenAI Whisper API (task=%s lang=%s)…", task, lang or "auto")
+    started = time.time()
+    with open(audio_path, "rb") as fh:
+        response = client.audio.transcriptions.create(
+            model="whisper-1",
+            file=fh,
+            response_format="verbose_json",
+            language=lang,
+            task=task,
+            timestamp_granularities=["segment"],
+        )
+
+    if progress_cb:
+        progress_cb(90.0, 0)
+
+    raw_segs = getattr(response, "segments", None) or []
+    segments = [
+        {"start": round(float(s.start), 3), "end": round(float(s.end), 3), "text": s.text.strip()}
+        for s in raw_segs
+    ]
+    info_d = {
+        "language": getattr(response, "language", None),
+        "language_probability": 1.0,
+        "duration": float(getattr(response, "duration", 0.0) or 0.0),
+        "task": task,
+    }
+    logger.info(
+        "OpenAI API: %d segment(s) in %.1fs (lang=%s dur=%.1fs)",
+        len(segments), time.time() - started, info_d["language"], info_d["duration"],
+    )
+    return segments, info_d
+
+
+# ── transcription dispatcher ─────────────────────────────────────────────────
 def run_transcription(
     audio_path: str,
     *,
@@ -205,11 +259,44 @@ def run_transcription(
 ) -> tuple[list[dict], dict]:
     """Transcribe (or translate) ``audio_path``.
 
-    ``progress_cb(percent, eta_seconds)`` is called as segments stream in;
-    percent is estimated from ``segment.end / audio_duration``.
-    Returns ``(segments, info)`` where both are plain JSON-serialisable structures.
+    Routing:
+      - OPENAI_API_KEY is set → OpenAI Whisper API (cloud, works on Vercel)
+      - Otherwise             → local faster-whisper model
+
+    ``progress_cb(percent, eta_seconds)`` is called periodically.
+    Returns ``(segments, info)`` — plain JSON-serialisable dicts.
     """
-    model = get_model(model_size)
+    if config.OPENAI_API_KEY:
+        return _run_transcription_openai(
+            audio_path, task=task, language=language, progress_cb=progress_cb
+        )
+    return _run_transcription_local(
+        audio_path, task=task, language=language, model_size=model_size,
+        beam_size=beam_size, word_timestamps=word_timestamps,
+        condition_on_previous_text=condition_on_previous_text, progress_cb=progress_cb,
+    )
+
+
+def _run_transcription_local(
+    audio_path: str,
+    *,
+    task: str = "transcribe",
+    language: str | None = "auto",
+    model_size: str | None = None,
+    beam_size: int | None = None,
+    word_timestamps: bool = False,
+    condition_on_previous_text: bool = True,
+    progress_cb: Callable[[float, float | None], None] | None = None,
+) -> tuple[list[dict], dict]:
+    """Transcribe using a local faster-whisper model."""
+    try:
+        model = get_model(model_size)
+    except ImportError:
+        raise RuntimeError(
+            "faster_whisper is not installed on this deployment. "
+            "Set the OPENAI_API_KEY environment variable to use the OpenAI Whisper API instead, "
+            "or use the Docker / Render deployment for local model inference."
+        )
     lang = None if (not language or language == "auto") else language
     beam = beam_size if beam_size and beam_size > 0 else config.BEAM_SIZE
 
@@ -241,7 +328,7 @@ def run_transcription(
                 elapsed = time.time() - started
                 eta = elapsed * (1.0 - frac) / frac if frac > 0 else None
                 if eta is not None:
-                    eta = min(eta, 6 * 3600)  # clamp absurd estimates
+                    eta = min(eta, 6 * 3600)
                 progress_cb(pct, eta)
 
         segments = _segments_payload(collected, word_timestamps)

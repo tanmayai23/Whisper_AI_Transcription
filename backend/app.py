@@ -122,6 +122,7 @@ def health():
 
 @app.get("/api/config")
 def api_config():
+    backend = "openai" if config.OPENAI_API_KEY else "local"
     return jsonify(
         models=config.AVAILABLE_MODELS,
         default_model=config.MODEL_SIZE,
@@ -132,6 +133,7 @@ def api_config():
         max_upload_mb=config.MAX_UPLOAD_MB,
         allowed_extensions=sorted(config.ALLOWED_EXTENSIONS),
         device=T.device_info()["device"],
+        transcription_backend=backend,
     )
 
 

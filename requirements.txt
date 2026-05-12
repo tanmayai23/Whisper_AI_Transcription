@@ -1,0 +1,16 @@
+# Whisper Transcribe — Python dependencies
+# Install with:  pip install -r requirements.txt
+
+faster-whisper>=1.0.0      # transcription engine (pulls ctranslate2, tokenizers, onnxruntime, av)
+Flask>=3.0                 # web server / API
+flask-cors>=4.0            # CORS headers
+python-dotenv>=1.0         # load .env
+pyngrok>=7.0               # public tunnel — only used by the Colab notebook
+
+# Notes:
+# * `av` (PyAV) ships with faster-whisper and decodes audio/video, so a system
+#   `ffmpeg` install is NOT required.
+# * GPU is optional. With an NVIDIA GPU + CUDA, set WHISPER_DEVICE=cuda for a
+#   large speed-up; otherwise it runs on CPU with int8 weights automatically.
+# * `torch` is optional — it's only consulted to auto-detect CUDA. If it isn't
+#   installed the app simply assumes CPU.

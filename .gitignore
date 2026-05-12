@@ -1,0 +1,32 @@
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# ── App data (generated at runtime) ──────────────────────────────────────────
+outputs/
+whisper_models/
+*.log
+
+# ── Secrets ──────────────────────────────────────────────────────────────────
+.env
+
+# ── Local media / fixtures (don't commit large binaries) ─────────────────────
+video 1/
+samples/*.wav
+samples/*.mp3
+samples/*.m4a
+samples/*.mp4
+
+# ── Editors / OS ─────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
